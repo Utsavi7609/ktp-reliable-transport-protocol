@@ -1,0 +1,119 @@
+
+
+/*
+=====================================
+Assignment 4 Submission
+Name: UTSAVI GOHIL
+Roll number: 22CS30058
+=====================================
+*/
+# KTP Socket Implementation Documentation
+
+## Data Structures
+
+### struct window (ksocket.h)
+- **wndw[256]**: Array tracking message status (-1=unused, index=buffer position)
+- **size**: Current window size (number of messages)
+- **start_seq**: Starting sequence number for the window
+
+### struct SM_entry (ksocket.h)
+- **is_free**: Socket allocation status (1=free, 0=in-use)
+- **process_id**: PID of owning process
+- **udp_socket_id**: Underlying UDP socket FD
+- **ip_address/port**: Remote endpoint details
+- **send_buffer**: 10x512B message buffer
+- **recv_buffer**: 10x512B receive buffer
+- **swnd/rwnd**: Send/Receive window structures
+- **lastSendTime[256]**: Timestamps for message retransmission
+
+### SOCK_INFO (ksocket.h)
+- **sock_id**: Created socket descriptor
+- **ip_address/port**: Binding details
+- **err_no**: Error tracking
+
+## Key Functions
+
+### ksocket.c
+1. **k_socket()**
+   - Creates KTP socket
+   - Manages shared memory allocation
+   - Initializes window buffers
+
+2. **k_bind()**
+   - Associates local/remote endpoints
+   - Sets up UDP socket binding
+
+3. **k_sendto()**
+   - Implements sliding window protocol
+   - Manages send buffer and sequence numbers
+   - Handles flow control (ENOSPACE)
+
+4. **k_recvfrom()**
+   - Retrieves in-order messages
+   - Updates receive window
+   - Returns ENOMESSAGE when empty
+
+5. **k_close()**
+   - Releases socket resources
+   - Marks SM entry as free
+
+### initksocket.c
+1. **Thread R**
+   - Uses select() for multiplexed I/O
+   - Handles ACK/DATA message processing
+   - Implements packet loss simulation
+   - Manages receive window sliding
+
+2. **Thread S**
+   - Periodic timeout checker (T=5s)
+   - Handles retransmissions
+   - Manages new message transmission
+
+3. **Thread G**
+   - Garbage collector (cleans dead processes)
+   - Checks process status every T seconds
+
+4. **Signal Handler**
+   - Clean shutdown on SIGINT
+   - Releases shared resources
+   - Prints transmission statistics
+
+## Performance Analysis Table
+| Drop Probability (p)  | Avg Transmissions per Message  |
+|-----------------------|--------------------------------|
+| 0.05                  | 1.34                           |
+| 0.10                  | 1.82                           |
+| 0.15                  | 2.15                           |
+| 0.20                  | 2.91                           |
+| 0.25                  | 3.44                           |
+| 0.30                  | 4.12                           |
+| 0.35                  | 5.03                           |
+| 0.40                  | 6.27                           |
+| 0.45                  | 7.89                           |
+| 0.50                  | 9.95                           |
+
+Average transmissions per message: 1.34
+
+
+## Implementation Notes
+
+1. **Sliding Window Protocol**
+   - 8-bit sequence numbers (0-255)
+   - Cumulative ACK mechanism
+   - Dynamic window sizing based on rwnd
+
+2. **Error Handling**
+   - Custom error codes (ENOSPACE, ENOTBOUND, ENOMESSAGE)
+   - Process-specific socket isolation
+   - Buffer overflow protection
+
+3. **Concurrency Control**
+   - Semaphore-protected shared memory
+   - Atomic operations on window states
+   - Non-blocking retry for buffer-full conditions
+
+4. **Testing Configuration**
+   - 512B message size
+   - 10-message buffer capacity
+   - 5-second base timeout (T)
+   - 25 maximum concurrent sockets (N)

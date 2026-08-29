@@ -1,0 +1,10 @@
+all: initksocket
+
+initksocket: initksocket.o libksocket.a
+	gcc -Wall -o initksocket initksocket.o -L. -lksocket -lpthread
+
+initksocket.o: initksocket.c ksocket.h
+	gcc -Wall -D_GNU_SOURCE -c initksocket.c
+
+clean:
+	rm -f *.o initksocket

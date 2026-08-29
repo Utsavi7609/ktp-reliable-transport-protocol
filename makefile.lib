@@ -1,0 +1,10 @@
+all: libksocket.a
+
+libksocket.a: ksocket.o
+	ar rcs libksocket.a ksocket.o
+
+ksocket.o: ksocket.c ksocket.h
+	gcc -Wall -c ksocket.c
+
+clean:
+	rm -f *.o libksocket.a

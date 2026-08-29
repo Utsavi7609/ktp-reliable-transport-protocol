@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "signal.h": "c",
+        "ksocket.h": "c",
+        "stdlib.h": "c"
+    }
+}

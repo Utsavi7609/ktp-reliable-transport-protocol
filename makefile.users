@@ -1,0 +1,16 @@
+all: user1 user2
+
+user1: user1.o libksocket.a
+	gcc -Wall -o user1 user1.o -L. -lksocket
+
+user1.o: user1.c ksocket.h
+	gcc -Wall -c user1.c
+
+user2: user2.o libksocket.a
+	gcc -Wall -o user2 user2.o -L. -lksocket
+
+user2.o: user2.c ksocket.h
+	gcc -Wall -c user2.c
+
+clean:
+	rm -f *.o user1 user2
